@@ -13,7 +13,7 @@ pwsh -NoProfile -File scripts/Preflight.ps1
 pwsh -NoProfile -File scripts/QualityGate.ps1 -Package
 ```
 
-아래 명령은 Router 바이너리가 있는 디렉터리에서 실행합니다. PowerShell 7의 Preflight에 표시되는 점유 포트나 기존 상태가 있으면 소유자를 확인하고 별도 구성을 사용합니다. 설정 스크립트가 요청할 때만 관리자 권한을 승인합니다.
+아래 명령은 Router 바이너리가 있는 디렉터리에서 실행합니다. PowerShell 7의 Preflight에 표시되는 점유 포트나 기존 상태가 있으면 소유자를 확인하고 별도 구성을 사용합니다. 설정 스크립트가 요청할 때만 관리자 권한을 승인합니다. Preflight는 `-CaddyPath`, `-TunnelClientPath`로 지정한 외부 도구의 존재를 확인하고, `-CheckInternet`이면 GitHub·NuGet·OpenAI·ChatGPT의 TCP 443 연결을 점검합니다.
 
 ## 공개 HTTPS 모드
 

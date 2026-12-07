@@ -21,7 +21,23 @@ foreach ($item in @(@{Name='Router';Executable='ChatGptBridge.LocalRouter.exe'},
     $exe = Join-Path $dir $item.Executable
     $uninstall = Join-Path $dir 'Uninstall.exe'
     $marker = Join-Path $dir 'fixture-user-file.txt'
+    $fixtureContentWritten = $false
     try {
+        if ($name -eq 'Desktop') {
+            $sentinel = '"C:\ChatGptBridge-Protocol-Test\Other.exe"'
+            $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\chatgptbridge\shell\open\command')
+            $key.SetValue('', $sentinel)
+            $key.Dispose()
+            try {
+                $blocked = Start-Process -FilePath $setup[0].FullName -ArgumentList "/S /D=$dir" -WindowStyle Hidden -PassThru -Wait
+                if ($blocked.ExitCode -eq 0 -or (Test-Path -LiteralPath $dir) -or
+                    (Get-Item -LiteralPath "$protocol\shell\open\command").GetValue('') -cne $sentinel) {
+                    throw 'Desktop Setup did not preserve an existing URI handler.'
+                }
+            } finally {
+                [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('Software\Classes\chatgptbridge',$false)
+            }
+        }
         foreach ($attempt in 1..2) {
             $installed = Start-Process -FilePath $setup[0].FullName -ArgumentList "/S /D=$dir" -WindowStyle Hidden -PassThru -Wait
             if ($installed.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $exe) -or
@@ -39,6 +55,7 @@ foreach ($item in @(@{Name='Router';Executable='ChatGptBridge.LocalRouter.exe'},
                     }
                 }
                 Set-Content -LiteralPath $marker -Value 'keep this user file'
+                $fixtureContentWritten = $true
             }
             else { if ((Get-Content -LiteralPath $marker -Raw).Trim() -ne 'keep this user file') { throw 'Reinstall modified the user file.' } }
         }
@@ -53,7 +70,7 @@ foreach ($item in @(@{Name='Router';Executable='ChatGptBridge.LocalRouter.exe'},
         if (Test-Path -LiteralPath $uninstall) {
             $removed = Start-Process -FilePath $uninstall -ArgumentList '/S' -WindowStyle Hidden -PassThru -Wait
             if ($removed.ExitCode -ne 0 -or (Test-Path -LiteralPath $product) -or
-                (Test-Path -LiteralPath $exe) -or -not (Test-Path -LiteralPath $marker)) {
+                (Test-Path -LiteralPath $exe) -or ($fixtureContentWritten -and -not (Test-Path -LiteralPath $marker))) {
                 throw "$name uninstallation or user file preservation failed. Fixture retained at $dir."
             }
         }

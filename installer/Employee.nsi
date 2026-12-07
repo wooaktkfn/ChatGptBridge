@@ -15,6 +15,13 @@ Function .onInit
   StrCmp $0 "" +3
   StrCmp $0 "$INSTDIR" +2
   Abort
+  ReadRegStr $1 HKCR "chatgptbridge\shell\open\command" ""
+  StrCmp $1 "" allowed_protocol
+  StrCmp $1 '$\"$INSTDIR\ChatGptBridge.Local.exe$\" --open' allowed_protocol
+  MessageBox MB_OK|MB_ICONSTOP "chatgptbridge URI가 다른 프로그램에 등록되어 있습니다." /SD IDOK
+  SetErrorLevel 2
+  Abort
+allowed_protocol:
   System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\ChatGptBridgeLocalInstaller") p .r0 ?e'
   Pop $1
   ${If} $1 = 183
