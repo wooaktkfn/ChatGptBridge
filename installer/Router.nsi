@@ -30,8 +30,16 @@ SectionEnd
 
 Section "Uninstall"
   ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChatGptBridgeRouter" "InstallLocation"
-  StrCmp $0 "$INSTDIR" +2
+  System::Call 'kernel32::GetLongPathNameW(w r0, w .r1, i ${NSIS_MAX_STRLEN}) i .r3'
+  StrCmp $3 0 invalid_uninstall_path
+  System::Call 'kernel32::GetLongPathNameW(w "$INSTDIR", w .r2, i ${NSIS_MAX_STRLEN}) i .r3'
+  StrCmp $3 0 invalid_uninstall_path
+  StrCmp $1 $2 verified_uninstall_path
+invalid_uninstall_path:
+  SetErrorLevel 2
   Abort
+verified_uninstall_path:
+  StrCpy $INSTDIR $2
   !include "${UNINSTALL}"
   Delete "$INSTDIR\Uninstall.exe"
   Delete "$SMPROGRAMS\ChatGptBridge Personal\Router 운영 안내.lnk"

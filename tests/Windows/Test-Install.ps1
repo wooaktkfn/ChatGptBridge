@@ -10,7 +10,7 @@ if ((Test-Path -LiteralPath $protocol) -or
     (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs\ChatGptBridgePersonalRouter'))) {
     throw 'Use a clean user or runner for installation smoke testing.'
 }
-$fixture = Join-Path $env:TEMP ('ChatGptBridge 설치 확인 '+[Guid]::NewGuid().ToString('N'))
+$fixture = Join-Path (Split-Path (Resolve-Path -LiteralPath $PackageDirectory).Path -Parent) ('ChatGptBridge 설치 확인 '+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $fixture | Out-Null
 foreach ($item in @(@{Name='Router';Executable='ChatGptBridge.LocalRouter.exe'},@{Name='Desktop';Executable='ChatGptBridge.Local.exe'})) {
     $name = $item.Name
@@ -68,10 +68,16 @@ foreach ($item in @(@{Name='Router';Executable='ChatGptBridge.LocalRouter.exe'},
         }
     } finally {
         if (Test-Path -LiteralPath $uninstall) {
-            $removed = Start-Process -FilePath $uninstall -ArgumentList '/S' -WindowStyle Hidden -PassThru -Wait
-            if ($removed.ExitCode -ne 0 -or (Test-Path -LiteralPath $product) -or
-                (Test-Path -LiteralPath $exe) -or ($fixtureContentWritten -and -not (Test-Path -LiteralPath $marker))) {
-                throw "$name uninstallation or user file preservation failed. Fixture retained at $dir."
+            # NSIS normally detaches a temporary copy. Run our own copy to observe its actual exit code.
+            $uninstallerCopy = Join-Path $fixture "$name-uninstall.exe"
+            Copy-Item -LiteralPath $uninstall -Destination $uninstallerCopy
+            $removed = Start-Process -FilePath $uninstallerCopy -ArgumentList "/S _?=$dir" -WindowStyle Hidden -PassThru -Wait
+            Remove-Item -LiteralPath $uninstallerCopy
+            $stillRegistered = Test-Path -LiteralPath $product
+            $exeRemains = Test-Path -LiteralPath $exe
+            $userFileLost = $fixtureContentWritten -and -not (Test-Path -LiteralPath $marker)
+            if ($removed.ExitCode -ne 0 -or $stillRegistered -or $exeRemains -or $userFileLost) {
+                throw "$name uninstall returned $($removed.ExitCode). Registered=$stillRegistered, executable remains=$exeRemains, fixture data lost=$userFileLost. Directory: $dir"
             }
         }
     }

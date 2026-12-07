@@ -51,12 +51,21 @@ SectionEnd
 
 Section "Uninstall"
   ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChatGptBridgeDesktop" "InstallLocation"
-  StrCmp $0 "$INSTDIR" +2
+  StrCpy $4 $0
+  System::Call 'kernel32::GetLongPathNameW(w r0, w .r1, i ${NSIS_MAX_STRLEN}) i .r3'
+  StrCmp $3 0 invalid_uninstall_path
+  System::Call 'kernel32::GetLongPathNameW(w "$INSTDIR", w .r2, i ${NSIS_MAX_STRLEN}) i .r3'
+  StrCmp $3 0 invalid_uninstall_path
+  StrCmp $1 $2 verified_uninstall_path
+invalid_uninstall_path:
+  SetErrorLevel 2
   Abort
+verified_uninstall_path:
+  StrCpy $INSTDIR $2
   !include "${UNINSTALL}"
   Delete "$INSTDIR\Uninstall.exe"
   ReadRegStr $0 HKCU "Software\Classes\chatgptbridge\shell\open\command" ""
-  StrCmp $0 '$\"$INSTDIR\ChatGptBridge.Local.exe$\" --open' 0 +2
+  StrCmp $0 '$\"$4\ChatGptBridge.Local.exe$\" --open' 0 +2
   DeleteRegKey HKCU "Software\Classes\chatgptbridge"
   Delete "$DESKTOP\ChatGptBridge Local.lnk"
   Delete "$SMPROGRAMS\ChatGptBridge Local\ChatGptBridge Local.lnk"
