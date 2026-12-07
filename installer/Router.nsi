@@ -31,10 +31,13 @@ SectionEnd
 Section "Uninstall"
   ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChatGptBridgeRouter" "InstallLocation"
   System::Call 'kernel32::GetLongPathNameW(w r0, w .r1, i ${NSIS_MAX_STRLEN}) i .r3'
-  StrCmp $3 0 invalid_uninstall_path
+  IntCmp $3 1 0 invalid_uninstall_path 0
+  IntCmp $3 ${NSIS_MAX_STRLEN} invalid_uninstall_path 0 invalid_uninstall_path
   System::Call 'kernel32::GetLongPathNameW(w "$INSTDIR", w .r2, i ${NSIS_MAX_STRLEN}) i .r3'
-  StrCmp $3 0 invalid_uninstall_path
-  StrCmp $1 $2 verified_uninstall_path
+  IntCmp $3 1 0 invalid_uninstall_path 0
+  IntCmp $3 ${NSIS_MAX_STRLEN} invalid_uninstall_path 0 invalid_uninstall_path
+  StrCmp $1 "" invalid_uninstall_path
+  StrCmpS $1 $2 verified_uninstall_path
 invalid_uninstall_path:
   SetErrorLevel 2
   Abort

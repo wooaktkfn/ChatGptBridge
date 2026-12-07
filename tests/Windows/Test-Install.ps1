@@ -46,8 +46,8 @@ foreach ($item in @(@{Name='Router';Executable='ChatGptBridge.LocalRouter.exe'},
             if ($attempt -eq 1) {
                 $expected = Join-Path $PackageDirectory $name
                 $payload = @(Get-ChildItem -LiteralPath $expected -File -Recurse)
-                $installedFiles = @(Get-ChildItem -LiteralPath $dir -File -Recurse | Where-Object FullName -ne $uninstall)
-                if ($installedFiles.Count -ne $payload.Count) { throw "$name installed unexpected payload files." }
+                $installedFiles = @(Get-ChildItem -LiteralPath $dir -File -Recurse | Where-Object Name -ne 'Uninstall.exe')
+                if ($installedFiles.Count -ne $payload.Count) { throw "$name payload count differs. Expected $($payload.Count), installed $($installedFiles.Count)." }
                 foreach ($file in $payload) {
                     $copy = Join-Path $dir ([IO.Path]::GetRelativePath($expected,$file.FullName))
                     if ((Get-FileHash -LiteralPath $copy).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
