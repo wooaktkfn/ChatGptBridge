@@ -1,0 +1,47 @@
+name: Windows Quality Gate
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 10.0.404
+      - name: Prepare test tools
+        run: |
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
+          if (-not (Test-Path -LiteralPath $nsis)) {
+            choco install nsis --version 3.12 --yes --no-progress
+            if ($LASTEXITCODE) { throw 'NSIS installation failed' }
+          }
+          $zip = Join-Path $env:RUNNER_TEMP 'caddy.zip'
+          $dir = Join-Path $env:RUNNER_TEMP 'caddy'
+          Invoke-WebRequest 'https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_windows_amd64.zip' -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip).Hash -ne 'ad93112d335ee687100c4c9f11bced16ca590377976b7fe7883882b9e797e472') { throw 'Caddy checksum mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $dir
+          "CHATGPT_BRIDGE_CADDY=$(Join-Path $dir 'caddy.exe')" >> $env:GITHUB_ENV
+      - name: Run Quality Gate
+        run: scripts/QualityGate.ps1 -Package -InstallSmoke -CaddyPath $env:CHATGPT_BRIDGE_CADDY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ChatGptBridge-windows-x64
+          path: |
+            artifacts/*/ChatGptBridge*Setup.exe
+            artifacts/*/ChatGptBridge*windows-x64.zip
+            artifacts/*/SHA256SUMS.txt
+            artifacts/TestResults/*.trx
+          if-no-files-found: error

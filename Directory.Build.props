@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <Version>0.4.0</Version><Product>ChatGptBridge</Product><Authors>KCMC</Authors>
+    <RuntimeIdentifiers Condition="!$(MSBuildProjectName.EndsWith('Tests'))">win-x64</RuntimeIdentifiers><Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

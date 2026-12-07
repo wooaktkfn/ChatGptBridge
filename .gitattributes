@@ -1,0 +1,5 @@
+* text=auto
+*.ps1 text eol=crlf
+*.nsi text eol=crlf
+*.cs text eol=lf
+docs/upstream-licenses/** -text

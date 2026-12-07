@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="src/ChatGptBridge.Contracts/ChatGptBridge.Contracts.csproj" />
+  <Project Path="src/ChatGptBridge.Core/ChatGptBridge.Core.csproj" />
+  <Project Path="src/ChatGptBridge.LocalShared/ChatGptBridge.LocalShared.csproj" />
+  <Project Path="src/ChatGptBridge.LocalRouter/ChatGptBridge.LocalRouter.csproj" />
+  <Project Path="src/ChatGptBridge.LocalDesktop/ChatGptBridge.LocalDesktop.csproj" />
+  <Project Path="tests/ChatGptBridge.Local.Tests/ChatGptBridge.Local.Tests.csproj" />
+  <Project Path="tests/ChatGptBridge.Core.Tests/ChatGptBridge.Core.Tests.csproj" />
+</Solution>
